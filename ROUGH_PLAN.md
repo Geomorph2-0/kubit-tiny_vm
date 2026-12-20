@@ -39,7 +39,7 @@ Build in this order, and commit after each step that works:
 1. **1a.** Hard-code a tiny program in an array. Support `LDI`, `ADD`, `PRINT` (temporary, prints a register) and `HALT`. Run it and check the output.
 2. **1b.** Add `SUB`, `XOR`, `JMP` and `JZ`, and a **cycle limit** that stops infinite loops.
 3. **1c.** Bounds checks (PC and addresses) with a clear error message and nonzero exit code.
-4. **1d.** Load the program from a file, not an array: a text file of numbers, one instruction per line (no assembler yet). Run `./tinyvm examples/blink.hex`.
+4. **1d.** Load the program from a file, not an array: a text file of numbers, one instruction per line (no assembler yet). Run `./tinyvm examples/blink.txt`.
 5. **1e. Simulated GPIO and `WAIT` (blink).** Add `GPIO_WRITE` and `WAIT`, and print each pin change with its time. **Blink works, with a trace flag, and this is a submittable project.**
 
 **Milestone 1 (target: end of hour 10):** blink runs from a file, hostile-input checks exist, README has run commands. Estimated 120–150 counted lines.
