@@ -27,17 +27,40 @@ int bad_reg(int r){
     return 0;
 }
 
-int main(void){
+int main(int argc, char *argv[]){
+    //Ensures that exactly two commands are passed from terminal (the program name(argv[0]) and filename(argv[1]))
+    if (argc != 2){fprintf(stderr, "usage: ./tinyvm program.txt\n"); return 1;}
+    /*Initialized mem before the file is opened to be read since the data from the file needs to be stored here
+    and it might be inefficient to initialize immediately after the file is opened. It however does not make
+    sense to initialize it after the file is opened and closed since the data needs to be loaded into it after
+    after the file is open and before it is closed. Therefore intializing it after defeats its purpose.
+    */ 
     uint8_t reg[4] ={0};   //4 8-bit register for storing the results of the operations performed
     uint8_t mem[256] = {0};
-    uint8_t prog[] = { LDI, 0, 5, PRINT, 0 }; //Test program to evaluate the initial vm
-    // uint8_t prog[] = {LDI, 0, 5, LDI, 1, 3, XOR, 0, 1, PRINT, 0, HALT};
-    // uint8_t prog[] = {LDI,0,3, LDI,1,1, PRINT,0, SUB,0,1, JZ,0,16, JMP,6, HALT};
+    //opens the file from the filename stored in the first argument, argv(1) and reads it "r"
+    FILE *f = fopen(argv[1], "r"); 
+    //if the operation above retuns NULL, the error below is passed
+    if(f == NULL){fprintf(stderr, "error: cannot open %s\n", argv[1]); return 1;}
+    int v, n = 0;
+    //reads the values from the files and stores it into the variable v
+    while (fscanf(f, "%d", &v) == 1){
+        if(n >= 256){fprintf(stderr, "error: program too large\n"); return 1;}
+        if(v < 0 ||v > 255){fprintf(stderr, "error: value in file %s out of range\n", argv[1]); return 1;}
+        mem[n++] = v;
+    }
+    /*
+    Checks if the result of fscanf is not EOF (the file was read in its entirerity) or 0, a value
+    that's not a number was encountered
+    */
+    if(!feof(f)){fprintf(stderr, "error: invalid program file\n"); return 1;}
+    //Checks if the program file is empty. If yes, prints an error and halts instead of failing silently. If no, continues running.
+    if(n == 0){fprintf(stderr, "error: empty program\n"); return 1;}
 
-    for(int i = 0; i < (int)sizeof(prog); i++){mem[i] = prog[i];}
+    //Explicitly closes the file after it has been read and before the VM starts
+    fclose(f);
 
     int pc = 0;     //index used to keep track of what opcode and operand needs to be executed in the program
-    int cycles = 0; //ensures that a limiter exists on the JMP instruction
+    int cycles = 0; //ensures that a limiter exists on all the instruction
 
     while(1){
         cycles++;   //the limiter starts counting from 1
