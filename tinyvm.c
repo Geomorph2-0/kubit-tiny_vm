@@ -6,29 +6,31 @@ enum{HALT, LDI, ADD, PRINT, JMP, SUB, XOR, JZ, GPIO_WRITE, WAIT};
 
 const char *names[] = {"HALT", "LDI", "ADD", "PRINT", "JMP", "SUB", "XOR", "JZ", "GPIO_WRITE", "WAIT"}; 
 /*
-Instruction Meaning
-HALT - Stop. The program comes to a complete stop. Performs the function of return 0.
-LDI - 
-ADD - adds the value in the destination address to the value provided.
-PRINT - displays the result upon code execution. Performs the same function as printf.
-JMP - Literaly jumps to the specified instruction irresepective of where in the program it is.
-SUB - subtracts the value provided from the one stored in the destination address.
-XOR - compares two values together and changes dissimilar one to 1 and same ones to 0.
-JZ (JUMP IF ZERO)- 
+Instruction set. Each instruction is an opcode followed by its operands.
+Registers are r0 to r3, and all values are 8-bit, so arithmetic wraps around.
 
-Instruction Syntax
-Instruction | Destination Register | Immediate Value
-    INS     ,         r            ,        v    
-e.g LDI     ,         0            ,        5
-e.g PRINT   ,         0 
-Exceptions (not really exceptions though) like the addition instruction exist where it's not a value being
-added to a register but a register being added to another register.
+Op  Name        Operands  What it does
+0   HALT        none      Stops the program and exits with code 0.
+1   LDI         r v       Loads the value v into register r.
+2   ADD         a b       Adds register b to register a: ra = ra + rb.
+3   PRINT       r         Prints the value in register r on its own line.
+4   JMP         addr      Jumps to address addr, wherever it is in the program.
+5   SUB         a b       Subtracts register b from register a: ra = ra - rb.
+6   XOR         a b       Bitwise XOR: each bit of ra becomes 1 where the bits of ra and rb differ, 0 where they match.
+7   JZ          r addr    Jumps to addr if register r is 0, otherwise moves on to the next instruction.
+8   GPIO_WRITE  p r       Sets pin p (0 to 7) high if register r is not 0, low if it is 0. Prints only when the pin changes.
+9   WAIT        n         Moves the simulated clock forward by n ticks. Nothing actually sleeps.
+
+Example: "1 0 5" is LDI r0 5, and "2 0 1" is ADD r0 r1.
+Most instructions take registers as operands. LDI is the one that takes a value.
 */
 
+//Checks if a register defined along the instructions are valid
 int bad_reg(int r){
     if(r > 3){fprintf(stderr, "error: bad register %d\n", r); return 1;} return 0;
 }
 
+//checks if a pin defined pin number is valid or not
 int bad_pin(int p){
     if(p > 7){fprintf(stderr, "error: bad pin %d\n", p); return 1;} return 0;
 }
@@ -38,6 +40,7 @@ int main(int argc, char *argv[]){
     //Ensures that commands used follow the recommended syntax
     if(!(argc == 2 || (argc == 3 && strcmp(argv[1],"--trace") == 0))){fprintf(stderr,"usage: ./tinyvm [--trace] program.txt\n"); return 1;}
     int trace = (argc == 3);
+
     /*Initialized mem before the file is opened to be read since the data from the file needs to be stored here
     and it might be inefficient to initialize immediately after the file is opened. It however does not make
     sense to initialize it after the file is opened and closed since the data needs to be loaded into it after
@@ -48,6 +51,7 @@ int main(int argc, char *argv[]){
     uint8_t pins = 0;       //GPIO pins
     uint8_t new_pin = 0;    //new values for the gpio pin are stored here befre beng compared then written back to the pins variable.
     int tick = 0;
+   
     //opens the file from the filename stored in the first argument, argv(1) and reads it "r"
     FILE *f = fopen(filename, "r"); 
     //if the operation above retuns NULL, the error below is passed
@@ -66,7 +70,6 @@ int main(int argc, char *argv[]){
     if(!feof(f)){fprintf(stderr, "error: invalid program file\n"); return 1;}
     //Checks if the program file is empty. If yes, prints an error and halts instead of failing silently. If no, continues running.
     if(n == 0){fprintf(stderr, "error: empty program\n"); return 1;}
-
     //Explicitly closes the file after it has been read and before the VM starts
     fclose(f);
 

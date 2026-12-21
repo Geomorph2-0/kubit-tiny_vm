@@ -1,50 +1,68 @@
-# TinyVM
+# TinyVM - Code Olympics Winter 2026 Sprint lane.
 
-A tiny virtual microcontroller written in C. It runs on a normal computer, with no hardware needed. It has
-4 registers, 256 bytes of memory, simulated GPIO pins and a simulated clock. Programs are plain text files of
-numbers. Code Olympics Winter 2026, Sprint lane, solo, C, standard library only.
+A tiny virtual microcontroller written in C. It runs on a normal computer, with no hardware needed. It has 4 registers, 256 bytes of memory, simulated GPIO pins and a simulated clock. Programs are plain text files of numbers.
 
-**Why it exists:** a safe place to learn and test embedded-style programs (set a pin, wait, loop) without a board,
-with a trace that shows every instruction as it runs.
+**Why it exists:** a safe place to learn and test embedded-style programs (set a pin, wait, loop) without a board, with a trace that shows every instruction as it runs.
 
 ## Build and run
 
 Needs `gcc` and nothing else.
 
 ```
+git clone https://github.com/Geomorph2-0/kubit-tiny_vm
+cd kubit-tiny_vm
 gcc -Wall -Wextra -o tinyvm tinyvm.c
-./tinyvm examples/countdown.txt
-./tinyvm --trace examples/blink.txt
+./tinyvm examples/blink.txt
+```
+
+Expected output:
+
+```
+t=0 pin0=1
+t=5 pin0=0
 ```
 
 Usage: `./tinyvm [--trace] program.txt`
 
+## Demo
+
+(Video link here.)
+
+## Examples
+
+| File                         | What it does                                | Output                                          |
+| ---------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| `examples/blink.txt`       | Turns pin 0 on, waits 5 ticks, turns it off | `t=0 pin0=1`, `t=5 pin0=0`                  |
+|  `examples/blink_loop.txt` | Toggles pin 0 in a counted loop             | `t=0 pin0=1`, `t=5 pin0=0`, `t=10 pin0=1` |
+| `examples/countdown.txt`   | Counts down from 3 with a loop and `JZ`   | `3`, `2`, `1`                             |
+| `examples/empty.txt`       | An empty file, to show the error            | `error: empty program`                        |
+
 ## What it simulates
 
-| Part | Detail |
-|---|---|
-| Registers | `r0` to `r3`, 8-bit, arithmetic wraps around at 256 |
-| Memory | 256 bytes. The program is loaded at address 0. Unused memory is 0, which is `HALT` |
-| Pins | 8 GPIO pins (0 to 7), stored as the 8 bits of one byte |
-| Clock | a counter (`tick`) that only `WAIT` advances. Nothing really sleeps, so runs are instant |
-| Limit | at most 1000 instructions per run, so an endless loop stops with an error |
+| Part      | Detail                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Registers | `r0` to `r3`, 8-bit, arithmetic wraps around at 256 (250 + 10 gives 4)                   |
+| Memory    | 256 bytes. The program is loaded at address 0. Unused memory is 0, which is `HALT`         |
+| Pins      | 8 GPIO pins (0 to 7), stored as the 8 bits of one byte                                       |
+| Clock     | a counter (`tick`) that only `WAIT` advances. Nothing really sleeps, so runs are instant |
+| Limit     | at most 1000 instructions per run, so an endless loop stops with an error                    |
 
 ## Instruction set
 
 Opcodes are the numbers you write in the program file.
 
-| Opcode | Instruction | Bytes | Meaning |
-|---|---|---|---|
-| 0 | `HALT` | 1 | stop, exit code 0 |
-| 1 | `LDI r v` | 3 | `r = v` |
-| 2 | `ADD a b` | 3 | `a = a + b` (registers) |
-| 3 | `PRINT r` | 2 | print the value of register `r` |
-| 4 | `JMP addr` | 2 | jump to address `addr` (absolute) |
-| 5 | `SUB a b` | 3 | `a = a - b` |
-| 6 | `XOR a b` | 3 | `a = a ^ b` |
-| 7 | `JZ r addr` | 3 | jump to `addr` if `r` is 0, otherwise continue |
-| 8 | `GPIO_WRITE pin r` | 3 | set pin `pin` (0 to 7) to 1 if `r` is not 0, otherwise to 0 |
-| 9 | `WAIT n` | 2 | advance the clock by `n` ticks |
+| Opcode | Instruction          | Bytes | Meaning                                                         |
+| ------ | -------------------- | ----- | --------------------------------------------------------------- |
+| 0      | `HALT`             | 1     | stop, exit code 0                                               |
+| 1      | `LDI r v`          | 3     | `r = v`                                                       |
+| 2      | `ADD a b`          | 3     | `a = a + b` (registers)                                       |
+| 3      | `PRINT r`          | 2     | print the value of register `r`                               |
+| 4      | `JMP addr`         | 2     | jump to address `addr` (absolute)                             |
+| 5      | `SUB a b`          | 3     | `a = a - b`                                                   |
+| 6      | `XOR a b`          | 3     | `a = a ^ b`                                                   |
+| 7      | `JZ r addr`        | 3     | jump to `addr` if `r` is 0, otherwise continue              |
+| 8      | `GPIO_WRITE pin r` | 3     | set pin `pin` (0 to 7) to 1 if `r` is not 0, otherwise to 0 |
+| 9      | `WAIT n`           | 2     | advance the clock by `n` ticks                                |
 
 ## Program files
 
@@ -64,15 +82,8 @@ are free, so lines can group the numbers of one instruction. `examples/countdown
 The text after the numbers is for the reader here; in the real file the numbers are all there is.
 It prints `3`, `2`, `1`.
 
-`examples/blink.txt` turns pin 0 on, waits 5 ticks, turns it off and waits 5 more:
-
-```
-$ ./tinyvm examples/blink.txt
-t=0 pin0=1
-t=5 pin0=0
-```
-
-A pin change prints `t=<tick> pin<n>=<0|1>`. Writing a value the pin already has prints nothing.
+A pin change prints `t=<tick> pin<n>=<0|1>`. Writing a value the pin already has prints nothing, so the output
+reads like a logic analyser trace.
 
 ## Trace
 
@@ -86,7 +97,7 @@ $ ./tinyvm --trace examples/blink.txt 2>trace.txt     # trace to a file
 
 ## Errors
 
-Every error goes to stderr and exits with code 1. Checks include:
+Every bad input stops with a clear message on stderr and exit code 1, never a crash. Checks include:
 
 - wrong command-line arguments, a missing or unreadable file
 - an empty file, a file with text that is not a number, a value outside 0 to 255, more than 256 numbers
@@ -96,8 +107,12 @@ Every error goes to stderr and exits with code 1. Checks include:
 
 ## Design decisions
 
+- **The whole VM is one `switch` inside a loop.** Each case runs one instruction and moves the program counter
+  on, which keeps it small and easy to follow.
 - **Numbers, not an assembler.** Program files are raw opcodes. A text assembler with labels was left out to
   stay inside the 300-line Sprint limit and to keep the core small and testable.
+- **Time is simulated, not slept.** `WAIT` adds to a tick counter, so a blink runs instantly and its output is
+  the same on every run, which makes it easy to check.
 - **Absolute jumps.** `JMP` and `JZ` take an address, not an offset.
 - **Bounded runs.** A fixed instruction limit stops runaway programs. Examples that repeat use a counted loop.
 - **Pins as bits.** The 8 pins are one byte, set and cleared with `|` and `& ~`.
@@ -106,18 +121,15 @@ Every error goes to stderr and exits with code 1. Checks include:
 ## Not done / limits
 
 - No assembler, labels, stack, `PUSH`/`POP`, `STORE`/`READ`, input pins, UART or hardware demo.
+- The `.txt` program files can't hold comments: any text that isn't a number is rejected.
+- A jump into the middle of an instruction runs its operands as opcodes.
 - The instruction limit (1000) is fixed and cannot be changed from the command line.
+- No automated test script yet; the examples and error cases above were checked by hand.
 - Behaviour on other platforms than Linux/gcc was not tested.
-
-## Testing
-
-<!-- TODO (after tests exist): replace with `make test` and what it covers. -->
-Tests are being added: a script that runs every example and the error cases above, and checks output and exit
-codes, plus a build with `-fsanitize=address,undefined`.
 
 ## Line count
 
-Counted with the contest's `sprint_count.py`: see the script output for the current figure (limit 300).
+`python3 sprint_count.py` counts 63 of the 300 allowed lines.
 
 ## AI usage
 
@@ -126,4 +138,9 @@ proposed instruction specs and test programs, reviewed code the author pasted, a
 a wrong format specifier, a missing `pc` increment, and `|` used where `& ~` was needed). The author wrote the
 code in `tinyvm.c` and made all commits.
 
-<!-- TODO: demo link here once recorded. -->
+
+ ## A Note From Me
+
+I'm focused on hardware and embedded systems, and I was trying to learn embedded firmware development. I'm new to C, and this project was a good way for me to really break the ice. I would have loved it to be complete and even run it on hardware, but this is what I was able to do in 3 days. It was fun. Mindwracking, but fun.
+
+Thanks.
