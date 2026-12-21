@@ -26,7 +26,7 @@ Usage: `./tinyvm [--trace] program.txt`
 
 ## Demo
 
-(Video link here.)
+([Video link here.](https://drive.google.com/file/d/1NdSKpSFH8DcNwLZ4_XGHAgAcWxaTue5s/view?usp=drive_link))
 
 ## Examples
 
