@@ -30,12 +30,12 @@ Usage: `./tinyvm [--trace] program.txt`
 
 ## Examples
 
-| File                         | What it does                                | Output                                          |
-| ---------------------------- | ------------------------------------------- | ----------------------------------------------- |
-| `examples/blink.txt`       | Turns pin 0 on, waits 5 ticks, turns it off | `t=0 pin0=1`, `t=5 pin0=0`                  |
-|  `examples/blink_loop.txt` | Toggles pin 0 in a counted loop             | `t=0 pin0=1`, `t=5 pin0=0`, `t=10 pin0=1` |
-| `examples/countdown.txt`   | Counts down from 3 with a loop and `JZ`   | `3`, `2`, `1`                             |
-| `examples/empty.txt`       | An empty file, to show the error            | `error: empty program`                        |
+| File                        | What it does                                | Output                                          |
+| --------------------------- | ------------------------------------------- | ----------------------------------------------- |
+| `examples/blink.txt`      | Turns pin 0 on, waits 5 ticks, turns it off | `t=0 pin0=1`, `t=5 pin0=0`                  |
+| `examples/blink_loop.txt` | Toggles pin 0 in a counted loop             | `t=0 pin0=1`, `t=5 pin0=0`, `t=10 pin0=1` |
+| `examples/countdown.txt`  | Counts down from 3 with a loop and `JZ`   | `3`, `2`, `1`                             |
+| `examples/empty.txt`      | An empty file, to show the error            | `error: empty program`                        |
 
 ## What it simulates
 
@@ -127,19 +127,25 @@ Every bad input stops with a clear message on stderr and exit code 1, never a cr
 - No automated test script yet; the examples and error cases above were checked by hand.
 - Behaviour on other platforms than Linux/gcc was not tested.
 
+## Testing
+
+One command builds the VM and runs every example and error case, checking output and exit codes:
+
+```
+sh tests/run.sh
+```
+
+It runs 17 checks, including ADD wrapping 250 + 10 to 4, the cycle limit, and a program longer than 256 numbers.
+
 ## Line count
 
 `python3 sprint_count.py` counts 63 of the 300 allowed lines.
 
 ## AI usage
 
-An AI assistant (Claude) was used as a tutor and reviewer while this project was built: it explained C concepts,
-proposed instruction specs and test programs, reviewed code the author pasted, and pointed out bugs (for example
-a wrong format specifier, a missing `pc` increment, and `|` used where `& ~` was needed). The author wrote the
-code in `tinyvm.c` and made all commits.
+An AI assistant (Claude) was used as a tutor and reviewer while this project was built: it explained C concepts, proposed instruction specs and test programs, reviewed code the author pasted, and pointed out bugs (for example a wrong format specifier, a missing `pc` increment, and `|` used where `& ~` was needed). It also generated the `ROUGH_PLAN.md`, `README.md` and `tests/run.sh` files. The author wrote the code in   `tinyvm.c` and made all commits.
 
-
- ## A Note From Me
+## A Note From Me
 
 I'm focused on hardware and embedded systems, and I was trying to learn embedded firmware development. I'm new to C, and this project was a good way for me to really break the ice. I would have loved it to be complete and even run it on hardware, but this is what I was able to do in 3 days. It was fun. Mindwracking, but fun.
 
