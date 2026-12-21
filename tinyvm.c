@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdint.h>
     
-enum{HALT, LDI, ADD, PRINT, JMP, SUB, XOR, JZ};
+enum{HALT, LDI, ADD, PRINT, JMP, SUB, XOR, JZ, GPIO_WRITE, WAIT};
 /*
 Instruction Meaning
 HALT - Stop. The program comes to a complete stop. Performs the function of return 0.
@@ -23,8 +23,11 @@ added to a register but a register being added to another register.
 */
 
 int bad_reg(int r){
-    if(r > 3){fprintf(stderr, "error: bad register %d\n", r); return 1;}
-    return 0;
+    if(r > 3){fprintf(stderr, "error: bad register %d\n", r); return 1;} return 0;
+}
+
+int bad_pin(int p){
+    if(p > 7){fprintf(stderr, "error: bad pin %d\n", p); return 1;} return 0;
 }
 
 int main(int argc, char *argv[]){
@@ -35,8 +38,11 @@ int main(int argc, char *argv[]){
     sense to initialize it after the file is opened and closed since the data needs to be loaded into it after
     after the file is open and before it is closed. Therefore intializing it after defeats its purpose.
     */ 
-    uint8_t reg[4] ={0};   //4 8-bit register for storing the results of the operations performed
-    uint8_t mem[256] = {0};
+    uint8_t reg[4] ={0};    //4, 8-bit register for storing the results of the operations performed
+    uint8_t mem[256] = {0}; //memory that loads the data/instructions from the program into it.
+    uint8_t pins = 0;       //GPIO pins
+    uint8_t new_pin = 0;    //new values for the gpio pin are stored here befre beng compared then written back to the pins variable.
+    int tick = 0;
     //opens the file from the filename stored in the first argument, argv(1) and reads it "r"
     FILE *f = fopen(argv[1], "r"); 
     //if the operation above retuns NULL, the error below is passed
@@ -61,7 +67,6 @@ int main(int argc, char *argv[]){
 
     int pc = 0;     //index used to keep track of what opcode and operand needs to be executed in the program
     int cycles = 0; //ensures that a limiter exists on all the instruction
-
     while(1){
         cycles++;   //the limiter starts counting from 1
         //the max number of times any instruction is allowed to run 
@@ -71,17 +76,23 @@ int main(int argc, char *argv[]){
         //in the program array. Index starts from zero, counting from 1, so they'd always be off by 1 meaning both being equal should not happen.
         if(pc > 253){fprintf(stderr, "error: program counter (%d) exceeded program size (253)\n", pc); return 1;} 
 
-        if(mem[pc] != HALT && mem[pc] != JMP && bad_reg(mem[pc+1])){return 1;}
+        if(mem[pc]!=HALT && mem[pc]!=JMP && mem[pc]!=WAIT && mem[pc]!=GPIO_WRITE && bad_reg(mem[pc+1])){return 1;}
         if((mem[pc] == ADD || mem[pc] == SUB || mem[pc] == XOR) && bad_reg(mem[pc+2])){return 1;}
 
         switch(mem[pc]){
-            case LDI:   reg[mem[pc+1]] = mem[pc+2]; pc+=3; break;
-            case ADD:   reg[mem[pc+1]] = reg[mem[pc+1]] + reg[mem[pc+2]]; pc+=3; break;
-            case PRINT: printf("%d\n", reg[mem[pc+1]]); pc+=2; break;
-            case JMP:   pc = mem[pc+1]; break;
-            case SUB:   reg[mem[pc+1]] = reg[mem[pc+1]] - reg[mem[pc+2]]; pc+=3; break;
-            case XOR:   reg[mem[pc+1]] = reg[mem[pc+1]] ^ reg[mem[pc+2]]; pc+=3; break;
-            case JZ:    if((reg[mem[pc+1]]) == 0){pc = mem[pc+2];} else{pc+=3;} break;
+            case LDI:       reg[mem[pc+1]] = mem[pc+2]; pc+=3; break;
+            case ADD:       reg[mem[pc+1]] = reg[mem[pc+1]] + reg[mem[pc+2]]; pc+=3; break;
+            case PRINT:     printf("%d\n", reg[mem[pc+1]]); pc+=2; break;
+            case JMP:       pc = mem[pc+1]; break;
+            case SUB:       reg[mem[pc+1]] = reg[mem[pc+1]] - reg[mem[pc+2]]; pc+=3; break;
+            case XOR:       reg[mem[pc+1]] = reg[mem[pc+1]] ^ reg[mem[pc+2]]; pc+=3; break;
+            case JZ:        if((reg[mem[pc+1]]) == 0){pc = mem[pc+2];} else{pc+=3;} break;
+            case WAIT:      tick += mem[pc+1]; pc+=2; break;
+            case GPIO_WRITE:if(bad_pin(mem[pc+1]) || bad_reg(mem[pc+2])){return 1;}
+                            if(reg[mem[pc+2]] != 0){new_pin = pins | (1 << mem[pc+1]);}
+                            else{new_pin = pins & ~(1 << mem[pc+1]);} 
+                            if(new_pin!=pins){pins = new_pin;
+                                printf("t=%d pin%d=%d\n", tick, mem[pc+1], reg[mem[pc+2]]!=0);} pc+=3;  break;
             case HALT:  return 0;
             default: fprintf(stderr, "error: unknown opcode - %d at pc - %d\n", mem[pc], pc); return 1;   
         }
