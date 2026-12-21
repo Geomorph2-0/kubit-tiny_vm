@@ -1,7 +1,10 @@
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
     
 enum{HALT, LDI, ADD, PRINT, JMP, SUB, XOR, JZ, GPIO_WRITE, WAIT};
+
+const char *names[] = {"HALT", "LDI", "ADD", "PRINT", "JMP", "SUB", "XOR", "JZ", "GPIO_WRITE", "WAIT"}; 
 /*
 Instruction Meaning
 HALT - Stop. The program comes to a complete stop. Performs the function of return 0.
@@ -31,8 +34,10 @@ int bad_pin(int p){
 }
 
 int main(int argc, char *argv[]){
-    //Ensures that exactly two commands are passed from terminal (the program name(argv[0]) and filename(argv[1]))
-    if (argc != 2){fprintf(stderr, "usage: ./tinyvm program.txt\n"); return 1;}
+    char *filename = argv[argc -1]; //stores the filename irrespective of the number of arguments passed when executng the program
+    //Ensures that commands used follow the recommended syntax
+    if(!(argc == 2 || (argc == 3 && strcmp(argv[1],"--trace") == 0))){fprintf(stderr,"usage: ./tinyvm [--trace] program.txt\n"); return 1;}
+    int trace = (argc == 3);
     /*Initialized mem before the file is opened to be read since the data from the file needs to be stored here
     and it might be inefficient to initialize immediately after the file is opened. It however does not make
     sense to initialize it after the file is opened and closed since the data needs to be loaded into it after
@@ -44,14 +49,14 @@ int main(int argc, char *argv[]){
     uint8_t new_pin = 0;    //new values for the gpio pin are stored here befre beng compared then written back to the pins variable.
     int tick = 0;
     //opens the file from the filename stored in the first argument, argv(1) and reads it "r"
-    FILE *f = fopen(argv[1], "r"); 
+    FILE *f = fopen(filename, "r"); 
     //if the operation above retuns NULL, the error below is passed
-    if(f == NULL){fprintf(stderr, "error: cannot open %s\n", argv[1]); return 1;}
+    if(f == NULL){fprintf(stderr, "error: cannot open %s\n", filename); return 1;}
     int v, n = 0;
     //reads the values from the files and stores it into the variable v
     while (fscanf(f, "%d", &v) == 1){
         if(n >= 256){fprintf(stderr, "error: program too large\n"); return 1;}
-        if(v < 0 ||v > 255){fprintf(stderr, "error: value in file %s out of range\n", argv[1]); return 1;}
+        if(v < 0 ||v > 255){fprintf(stderr, "error: value in file %s out of range\n", filename); return 1;}
         mem[n++] = v;
     }
     /*
@@ -78,6 +83,15 @@ int main(int argc, char *argv[]){
 
         if(mem[pc]!=HALT && mem[pc]!=JMP && mem[pc]!=WAIT && mem[pc]!=GPIO_WRITE && bad_reg(mem[pc+1])){return 1;}
         if((mem[pc] == ADD || mem[pc] == SUB || mem[pc] == XOR) && bad_reg(mem[pc+2])){return 1;}
+
+        /*
+        This prints out each instrcution, where the program counter is and the values in all four registers.
+        if(mem[pc] <= WAIT){names[mem[pc];]} else{"???"} is the long form of the tenary operator that serves
+        as the third argument. The ternary operator was used instead of the string because fprintf expected
+        arguments and not statements and that helps significantly with that
+        */
+        if(trace){fprintf(stderr, "pc = %d, op = %d (%s), r0 = %d, r1 = %d, r2 = %d, r3 = %d\n",
+            pc, mem[pc], mem[pc] <= WAIT ? names[mem[pc]] : "???", reg[0], reg[1], reg[2], reg[3]);}
 
         switch(mem[pc]){
             case LDI:       reg[mem[pc+1]] = mem[pc+2]; pc+=3; break;
